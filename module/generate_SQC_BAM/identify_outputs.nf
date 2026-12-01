@@ -18,7 +18,7 @@ workflow identify_generate_sqc_bam_outputs {
         def sqc_bam_output_pattern = /(.*)-([\d\.]*)$/;
 
         def output_info = [
-            'Qualimap': ['Qualimap', { sample_id -> "Qualimap-*${sample_id}_stats/genome_results.txt" }]
+            'Qualimap': ['Qualimap', { sample_id -> "Qualimap-*${sample_id}{,-targets}_stats/genome_results.txt" }]
         ]
 
         def outputs_to_check = [];
