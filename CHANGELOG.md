@@ -8,6 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Identify targeted output files in generate-SQC-BAM properly with suffix
+
 ## [11.3.0] - 2026-11-25
 
 ### Changed
