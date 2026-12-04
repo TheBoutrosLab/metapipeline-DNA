@@ -8,9 +8,25 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [11.4.0] - 2026-12-04
+
 ### Changed
 
 - Call-sSNV: `v10.2.0`
+- Convert-BAM2FASTQ: `v2.2.1`
+- Align-DNA: `v12.1.1`
+- Generate-SQC-BAM: `v2.1.1`
+- Recalibrate-BAM: `v3.1.1`
+- Call-gSNP: `v13.1.1`
+- Call-mtSNV: `v7.1.1`
+- Call-gSV: `v6.1.1`
+- Call-sSV: `v9.1.1`
+- Call-sCNA: `v3.1.1`
+- Annotate-VCF: `v2.1.1`
+- Calculate-mtDNA-CopyNumber: `v2.1.1`
+- Calculate-targeted-coverage: `v3.1.1`
+- StableLift: `v3.1.1`
+- Trigger Nextflow configuration tests with `pull_request` instead of `pull_request_target`
 
 ## [11.3.1] - 2026-12-01
 
@@ -753,6 +769,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [11.2.0]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v11.1.1...v11.2.0
 [11.3.0]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v11.2.0...v11.3.0
 [11.3.1]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v11.3.0...v11.3.1
+[11.4.0]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v11.3.1...v11.4.0
 [2.0.0]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v2.0.0-rc.1...v2.0.0
 [2.0.0-rc.1]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v1.0.0...v2.0.0-rc.1
 [3.0.0]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v3.0.0-rc.1...v3.0.0
@@ -794,4 +811,4 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [9.3.0]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v9.2.0...v9.3.0
 [9.4.0]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v9.3.0...v9.4.0
 [9.4.1]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v9.4.0...v9.4.1
-[unreleased]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v11.3.1...HEAD
+[unreleased]: https://github.com/TheBoutrosLab/metapipeline-DNA/compare/v11.4.0...HEAD
