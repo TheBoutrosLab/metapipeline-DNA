@@ -13,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - Call-sSNV: `v10.2.0`
+- Trigger Nextflow configuration tests with `pull_request` instead of `pull_request_target`
 
 ## [11.3.1] - 2026-12-01
 
