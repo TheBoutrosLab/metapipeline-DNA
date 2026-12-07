@@ -217,7 +217,10 @@ Map completion_compute_identities() {
 Map pipeline_identity(String pipeline) {
     // The versions map comes from the parameters file and is never compared as
     // a whole, so it also holds the identities for the rest of the run.
-    Map holder = params.pipeline_versions
+    def holder = params.pipeline_versions
+    if (!(holder instanceof Map)) {
+        return completion_compute_identities()[pipeline]
+    }
     if (!holder.containsKey('completion-identities')) {
         holder['completion-identities'] = completion_compute_identities()
     }
@@ -274,6 +277,43 @@ void write_completion_record(String pipeline, published, Map bam_details = [:]) 
     def temporary = Files.createTempFile(destination.parent, ".${pipeline}-", '.tmp')
     temporary.toFile().text = JsonOutput.prettyPrint(JsonOutput.toJson(record)) + '\n'
     Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+}
+
+/*
+*   Write the record of a pipeline from the items collected when it finished.
+*   @input pipeline String Name of the pipeline
+*   @input items Everything collected at completion: working paths of published
+*       outputs, output-manifest entries of generated BAMs, and plain signals
+*   @input check_exit_code Boolean Whether the pipeline records an exit code; if
+*       so, a record is only written when that code is 0
+*
+*   A failure to write the record is reported and otherwise ignored, so that it
+*   can never fail a pipeline that itself succeeded.
+*/
+void record_pipeline_completion(String pipeline, Collection items, Boolean check_exit_code = true) {
+    try {
+        if (check_exit_code) {
+            List exit_codes = (new File(params.pipeline_exit_status_directory.toString()).list() ?: [])
+                .findAll { it.startsWith("${pipeline}.") && it.substring(pipeline.length() + 1).isInteger() }
+                .collect { it.substring(pipeline.length() + 1) as Integer }
+            if (exit_codes.isEmpty() || exit_codes.any { it != 0 }) {
+                return
+            }
+        }
+        List published = items.findAll { it instanceof java.nio.file.Path }
+        Map bam_details = [:]
+        if (completion_bam_pipelines().contains(pipeline)) {
+            bam_details = [
+                removable_files: items.findAll { it instanceof Map && it.published_file_sizes instanceof Map }
+                    .collectMany { it.published_file_sizes.keySet() },
+                // Where write_output_manifest retains this run's manifest.
+                origin_manifest: "${params.output_dir}/intermediate/output-manifests/${params.workflow_identifier}/${params.task_hash}/output_manifest.json"
+            ]
+        }
+        write_completion_record(pipeline, published, bam_details)
+    } catch (Exception error) {
+        System.out.println("WARN - Could not write the completion record for ${pipeline}: ${error}")
+    }
 }
 
 /*
