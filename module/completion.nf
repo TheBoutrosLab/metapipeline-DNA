@@ -207,22 +207,30 @@ Map completion_compute_identities() {
 }
 
 /*
-*   What a pipeline's result depends on: its parameters and those of the
-*   pipelines it depends on, the samples and the options that change results.
+*   Compute the identity of every pipeline and keep it for the rest of the run.
 *
-*   Identities are computed for all pipelines on the first call and kept,
-*   because parameter blocks are modified while the workflow runs. Call this at
-*   the start of the workflow, before any pipeline has run.
+*   Call this at the start of the workflow, before any pipeline has run,
+*   because parameter blocks are modified while the workflow runs.
 */
-Map pipeline_identity(String pipeline) {
+void capture_pipeline_identities() {
     // The versions map comes from the parameters file and is never compared as
     // a whole, so it also holds the identities for the rest of the run.
     def holder = params.pipeline_versions
+    if (holder instanceof Map && !holder.containsKey('completion-identities')) {
+        holder['completion-identities'] = completion_compute_identities()
+    }
+}
+
+/*
+*   What a pipeline's result depends on: its parameters and those of the
+*   pipelines it depends on, the samples and the options that change results.
+*   Read from the identities kept by capture_pipeline_identities().
+*/
+Map pipeline_identity(String pipeline) {
+    capture_pipeline_identities()
+    def holder = params.pipeline_versions
     if (!(holder instanceof Map)) {
         return completion_compute_identities()[pipeline]
-    }
-    if (!holder.containsKey('completion-identities')) {
-        holder['completion-identities'] = completion_compute_identities()
     }
     return holder['completion-identities'][pipeline]
 }
