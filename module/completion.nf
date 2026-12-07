@@ -85,7 +85,7 @@ List completion_with_dependencies(String pipeline) {
 /** Versions of the pipeline and of everything it depends on. */
 Map completion_versions(String pipeline) {
     Map versions = (params.pipeline_versions instanceof Map) ? params.pipeline_versions : [:]
-    return completion_with_dependencies(pipeline).collectEntries { [(it): versions[it]?.toString()] }
+    return completion_with_dependencies(pipeline).collectEntries { name -> [(name): versions[name]?.toString()] }
 }
 
 /** Reduce a value to the plain types a record holds after being read back. */
@@ -146,7 +146,7 @@ List find_completion_records(String pipeline) {
     def within_version = within_root.subpath(1, within_root.nameCount)
 
     List other_dirs = (output_root.toFile().listFiles() ?: [])
-        .findAll { it.isDirectory() && it.name.startsWith(name_prefix) && it.name != version_dir }
+        .findAll { dir -> dir.isDirectory() && dir.name.startsWith(name_prefix) && dir.name != version_dir }
         .sort { a, b -> completion_compare_versions(b.name.substring(name_prefix.length()), a.name.substring(name_prefix.length())) }
     other_dirs.each { dir ->
         File record = new File(dir, "${within_version}/intermediate/pipeline-completion/${params.workflow_identifier}/${pipeline}.json")
@@ -182,7 +182,7 @@ def completion_map_strings(value, Closure transform) {
         return value.collectEntries { key, item -> [(key): completion_map_strings(item, transform)] }
     }
     if (value instanceof Collection) {
-        return value.collect { completion_map_strings(it, transform) }
+        return value.collect { element -> completion_map_strings(element, transform) }
     }
     if (value instanceof CharSequence) {
         return transform(value.toString())
@@ -196,10 +196,10 @@ Map completion_compute_identities() {
     Map samples = params.sample_data.collectEntries { sample, sample_data ->
         [(sample): sample_data.findAll { key, value -> !pipelines.contains(key) }]
     }
-    Map options = completion_identity_options().collectEntries { [(it): params[it]] }
+    Map options = completion_identity_options().collectEntries { option -> [(option): params[option]] }
     Map identities = pipelines.collectEntries { pipeline ->
-        Map parameters = completion_with_dependencies(pipeline).collectEntries {
-            [(it): params[completion_param_key(it)]]
+        Map parameters = completion_with_dependencies(pipeline).collectEntries { key ->
+            [(key): params[completion_param_key(key)]]
         }
         [(pipeline): [pipeline: pipeline, parameters: parameters, samples: samples, options: options]]
     }
@@ -230,7 +230,7 @@ Map pipeline_identity(String pipeline) {
 /** Every regular file under the given working paths, as published path to size. */
 Map completion_published_files(String pipeline, published) {
     Map files = [:]
-    [published].flatten().findAll { it != null }.each { item ->
+    [published].flatten().findAll { entry -> entry != null }.each { item ->
         File start = new File(item.toString())
         if (start.isDirectory()) {
             start.eachFileRecurse { file ->
@@ -263,12 +263,12 @@ void write_completion_record(String pipeline, published, Map bam_details = [:]) 
         run_id: params.task_hash.toString(),
         identity: pipeline_identity(pipeline),
         sample_data: params.sample_data.collectEntries { sample, sample_data ->
-            [(sample): completion_map_strings(sample_data[pipeline]) { to_published_path(pipeline, it) }]
+            [(sample): completion_map_strings(sample_data[pipeline]) { path -> to_published_path(pipeline, path) }]
         },
         published_files: completion_published_files(pipeline, published)
     ]
     if (completion_bam_pipelines().contains(pipeline)) {
-        record.removable_files = (bam_details.removable_files ?: []).collect { it.toString() }
+        record.removable_files = (bam_details.removable_files ?: []).collect { file -> file.toString() }
         record.origin_manifest = bam_details.origin_manifest?.toString()
     }
 
@@ -294,18 +294,18 @@ void record_pipeline_completion(String pipeline, Collection items, Boolean check
     try {
         if (check_exit_code) {
             List exit_codes = (new File(params.pipeline_exit_status_directory.toString()).list() ?: [])
-                .findAll { it.startsWith("${pipeline}.") && it.substring(pipeline.length() + 1).isInteger() }
-                .collect { it.substring(pipeline.length() + 1) as Integer }
-            if (exit_codes.isEmpty() || exit_codes.any { it != 0 }) {
+                .findAll { name -> name.startsWith("${pipeline}.") && name.substring(pipeline.length() + 1).isInteger() }
+                .collect { name -> name.substring(pipeline.length() + 1) as Integer }
+            if (exit_codes.isEmpty() || exit_codes.any { code -> code != 0 }) {
                 return
             }
         }
-        List published = items.findAll { it instanceof java.nio.file.Path }
+        List published = items.findAll { item -> item instanceof java.nio.file.Path }
         Map bam_details = [:]
         if (completion_bam_pipelines().contains(pipeline)) {
             bam_details = [
-                removable_files: items.findAll { it instanceof Map && it.published_file_sizes instanceof Map }
-                    .collectMany { it.published_file_sizes.keySet() },
+                removable_files: items.findAll { item -> item instanceof Map && item.published_file_sizes instanceof Map }
+                    .collectMany { entry -> entry.published_file_sizes.keySet() },
                 // Where write_output_manifest retains this run's manifest.
                 origin_manifest: "${params.output_dir}/intermediate/output-manifests/${params.workflow_identifier}/${params.task_hash}/output_manifest.json"
             ]
@@ -376,7 +376,7 @@ Boolean record_outputs_in_place(Map record) {
 
 /** Whether every file output finalization may remove is still present. */
 Boolean record_bams_available(Map record) {
-    return (record.removable_files ?: []).every { new File(it.toString()).isFile() }
+    return (record.removable_files ?: []).every { file -> new File(file.toString()).isFile() }
 }
 
 /*
@@ -439,7 +439,7 @@ Set completion_forced_pipelines() {
     List requested = (params.force_rerun_pipelines instanceof Collection) ? params.force_rerun_pipelines : []
     Set forced = [] as Set
     completion_dependencies().each { pipeline, dependencies ->
-        if (requested.contains(pipeline) || dependencies.any { forced.contains(it) }) {
+        if (requested.contains(pipeline) || dependencies.any { dependency -> forced.contains(dependency) }) {
             forced.add(pipeline)
         }
     }
