@@ -8,6 +8,7 @@ include {
     } from "./run_recalibrate_BAM"
 include { mark_pipeline_complete } from '../pipeline_status'
 include { identify_recalibrate_bam_outputs } from './identify_outputs'
+include { record_pipeline_completion } from '../completion'
 
 /*
 * Main workflow for calling the recalibrate-BAM pipeline
@@ -140,14 +141,19 @@ workflow recalibrate_BAM {
                     .mix(run_recalibrate_BAM_delete_all.out.identify_recalibrate_bam_out)
             )
 
+            manifest_entries = identify_recalibrate_bam_outputs.out.manifest_entries
+
             identify_recalibrate_bam_outputs.out.och_recalibrate_bam_identified
+                .mix( run_recalibrate_BAM_delete_tumor.out.published.flatten() )
+                .mix( run_recalibrate_BAM_delete_all.out.published.flatten() )
+                .mix( manifest_entries )
                 .collect()
                 .map{
+                    record_pipeline_completion(this_pipeline, it, false);
                     mark_pipeline_complete(this_pipeline);
                     return 'done'
                 }
                 .set{ recalibrate_sample_data_updated }
-            manifest_entries = identify_recalibrate_bam_outputs.out.manifest_entries
         }
 
     emit:

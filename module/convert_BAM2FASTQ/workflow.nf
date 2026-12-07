@@ -18,6 +18,7 @@ include { extract_read_groups } from './extract_read_groups'
 include { create_YAML_convert_BAM2FASTQ } from './create_YAML_BAM2FASTQ'
 include { mark_pipeline_complete } from '../pipeline_status'
 include { identify_convert_bam2fastq_outputs } from './identify_outputs'
+include { record_pipeline_completion } from '../completion'
 
 workflow convert_BAM2FASTQ {
     main:
@@ -41,8 +42,10 @@ workflow convert_BAM2FASTQ {
         identify_convert_bam2fastq_outputs(data_ch)
 
         identify_convert_bam2fastq_outputs.out.och_bam2fastq_outputs_identified
+            .mix( call_convert_BAM2FASTQ.out.published.flatten() )
             .collect()
             .map{
+                record_pipeline_completion(this_pipeline, it, false);
                 mark_pipeline_complete(this_pipeline);
                 return 'done'
             }

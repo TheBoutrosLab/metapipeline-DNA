@@ -36,7 +36,7 @@ process run_call_GeneticAncestry {
         )
 
     output:
-        path "pipeline-call-genetic-ancestry-*/*", optional: true
+        path "pipeline-call-genetic-ancestry-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

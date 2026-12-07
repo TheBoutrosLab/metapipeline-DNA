@@ -6,6 +6,7 @@ include { create_YAML_call_gSV } from "${moduleDir}/create_YAML_call_gSV"
 include { run_call_gSV } from "${moduleDir}/run_call_gSV"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_call_gsv_outputs } from "./identify_outputs"
+include { record_pipeline_completion } from '../completion'
 
 /*
 * Main workflow for calling the call-gSV pipeline
@@ -98,8 +99,12 @@ workflow call_gSV {
                             return 'done';
                         }
                 )
+                .mix( run_call_gSV.out.published.flatten() )
                 .collect()
-                .map { it -> return 'done'; }
+                .map { it ->
+                    record_pipeline_completion(this_pipeline, it);
+                    return 'done';
+                }
                 .set{ completion_signal }
         }
 

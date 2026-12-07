@@ -40,7 +40,7 @@ process run_call_sSNV {
 
     output:
         tuple val(sample_id), val(algorithms), path(output_directory), val(identify_outputs), emit: identify_call_ssnv_out, optional: true
-        path "call-sSNV-*/*", optional: true
+        path "call-sSNV-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

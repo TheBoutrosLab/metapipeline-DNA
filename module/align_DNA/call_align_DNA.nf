@@ -28,7 +28,7 @@ process call_align_DNA {
     output:
         // task.workDir is available when outputs are collected, after script rendering.
         tuple val(sample), path(output_directory), val({ manifest_context + [task_work_dir: task.workDir.toString()] }), emit: align_dna_output_directory
-        path "align-DNA-*/*"
+        path "align-DNA-*/*", emit: published
         path ".command.*"
 
     script:

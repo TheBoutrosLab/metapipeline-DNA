@@ -38,7 +38,7 @@ process run_recalibrate_BAM {
     output:
         // task.workDir is available when outputs are collected, after script rendering.
         tuple val(sample_states), path(output_directory), path(qc_directory), val({ manifest_context + [task_work_dir: task.workDir.toString()] }), path(resolved_params_json), emit: identify_recalibrate_bam_out
-        path "recalibrate-BAM-*/*"
+        path "recalibrate-BAM-*/*", emit: published
         path ".command.*"
 
     script:

@@ -36,7 +36,7 @@ process run_annotate_VCF {
         )
 
     output:
-        path "annotate-VCF-*/*", optional: true
+        path "annotate-VCF-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

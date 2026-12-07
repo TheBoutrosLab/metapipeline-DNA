@@ -23,7 +23,7 @@ process run_call_mtSNV {
         )
 
     output:
-        path "call-mtSNV-*/*", optional: true
+        path "call-mtSNV-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

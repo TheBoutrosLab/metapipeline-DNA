@@ -26,7 +26,7 @@ process run_generate_SQC_BAM {
 
     output:
         tuple val(resolved_id), path(output_directory), emit: identify_generate_sqc_bam_out, optional: true
-        path "generate-SQC-BAM-*/*", optional: true
+        path "generate-SQC-BAM-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

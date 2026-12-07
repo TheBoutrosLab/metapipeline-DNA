@@ -15,6 +15,7 @@ include { call_align_DNA } from "./call_align_DNA"
 include { mark_pipeline_complete } from "../pipeline_status"
 include { identify_align_dna_outputs } from "./identify_outputs"
 include { sanitize_string } from "../../external/pipeline-Nextflow-module/modules/common/generate_standardized_filename/main.nf"
+include { record_pipeline_completion } from '../completion'
 
 workflow align_DNA {
     take:
@@ -79,8 +80,11 @@ workflow align_DNA {
             manifest_entries = identify_align_dna_outputs.out.manifest_entries
 
             identify_align_dna_outputs.out.och_align_dna_outputs_identified
+                .mix( call_align_DNA.out.published.flatten() )
+                .mix( manifest_entries )
                 .collect()
                 .map{
+                    record_pipeline_completion(this_pipeline, it, false);
                     mark_pipeline_complete(this_pipeline);
                     return 'done'
                 }

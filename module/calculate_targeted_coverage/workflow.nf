@@ -5,6 +5,7 @@ include { create_YAML_calculate_targeted_coverage } from "${moduleDir}/create_YA
 include { run_calculate_targeted_coverage } from "${moduleDir}/run_calculate_targeted_coverage"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_targeted_coverage_outputs; resolve_interval_selection } from './identify_outputs'
+include { record_pipeline_completion } from '../completion'
 
 /*
 * Main workflow for calling the targeted-coverage pipeline
@@ -73,8 +74,12 @@ workflow calculate_targeted_coverage {
                                 return 'done'
                             }
                     )
+                    .mix( run_calculate_targeted_coverage.out.published.flatten() )
                     .collect()
-                    .map{ 'done' }
+                    .map{ it ->
+                        record_pipeline_completion(this_pipeline, it);
+                        return 'done'
+                    }
                     .set{ completion_signal }
             } else {
                 // Failure in targeted-coverage will result in failed run so no need to mark exit code
@@ -83,8 +88,11 @@ workflow calculate_targeted_coverage {
                 )
 
                 identify_targeted_coverage_outputs.out.och_targeted_coverage_identified
+                    .mix( run_calculate_targeted_coverage.out.published.flatten() )
                     .collect()
                     .map{ outputs_identified ->
+                        // No exit code is recorded in this branch; a failure stops the run.
+                        record_pipeline_completion(this_pipeline, outputs_identified, false);
                         resolve_interval_selection();
                         return 'done'
                     }

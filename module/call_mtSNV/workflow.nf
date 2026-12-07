@@ -5,6 +5,7 @@
 include { create_YAML_call_mtSNV } from "${moduleDir}/create_YAML_call_mtSNV"
 include { run_call_mtSNV } from "${moduleDir}/run_call_mtSNV"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
+include { record_pipeline_completion } from '../completion'
 
 workflow call_mtSNV {
     take:
@@ -84,7 +85,11 @@ workflow call_mtSNV {
                         return 'done';
                     }
             )
+            .mix( run_call_mtSNV.out.published.flatten() )
             .collect()
-            .map { it -> return 'done'; }
+            .map { it ->
+                record_pipeline_completion(this_pipeline, it);
+                return 'done';
+            }
             .set{ completion_signal }
 }

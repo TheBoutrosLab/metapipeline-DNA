@@ -36,7 +36,7 @@ process run_calculate_mtDNA_CopyNumber {
         )
 
     output:
-        path "calculate-mtDNA-CopyNumber-*/*", optional: true
+        path "calculate-mtDNA-CopyNumber-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

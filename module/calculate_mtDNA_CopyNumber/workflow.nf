@@ -4,6 +4,7 @@
 include { create_YAML_calculate_mtDNA_CopyNumber } from "${moduleDir}/create_YAML_calculate_mtDNA_CopyNumber"
 include { run_calculate_mtDNA_CopyNumber } from "${moduleDir}/run_calculate_mtDNA_CopyNumber"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
+include { record_pipeline_completion } from '../completion'
 
 /*
 *   Main workflow for calculating mtDNA copy number
@@ -58,7 +59,11 @@ workflow calculate_mtDNA_CopyNumber {
                         return 'done';
                     }
             )
+            .mix( run_calculate_mtDNA_CopyNumber.out.published.flatten() )
             .collect()
-            .map { it -> return 'done' }
+            .map { it ->
+                record_pipeline_completion(this_pipeline, it);
+                return 'done';
+            }
             .set{ completion_signal }
 }

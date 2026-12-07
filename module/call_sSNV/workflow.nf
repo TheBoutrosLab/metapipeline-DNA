@@ -5,6 +5,7 @@ include { create_YAML_call_sSNV } from "${moduleDir}/create_YAML_call_sSNV"
 include { run_call_sSNV } from "${moduleDir}/run_call_sSNV"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_call_ssnv_outputs } from './identify_outputs'
+include { record_pipeline_completion } from '../completion'
 
 /*
 * Main workflow for calling the call-sSNV pipeline
@@ -226,8 +227,12 @@ workflow call_sSNV {
                             return 'done';
                         }
                 )
+                .mix( run_call_sSNV.out.published.flatten() )
                 .collect()
-                .map { it -> return 'done'; }
+                .map { it ->
+                    record_pipeline_completion(this_pipeline, it);
+                    return 'done';
+                }
                 .set{ completion_signal }
         }
 

@@ -31,7 +31,7 @@ process run_call_sSV {
 
     output:
         tuple val(sample_id), path(output_directory), emit: identify_call_ssv_out, optional: true
-        path "call-sSV-*/*", optional: true
+        path "call-sSV-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

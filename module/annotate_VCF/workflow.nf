@@ -4,6 +4,7 @@
 include { create_YAML_annotate_VCF } from "${moduleDir}/create_YAML_annotate_VCF"
 include { run_annotate_VCF } from "${moduleDir}/run_annotate_VCF"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
+include { record_pipeline_completion } from '../completion'
 
 /*
 *   Main workflow for annotating variants
@@ -64,7 +65,11 @@ workflow annotate_VCF {
                         return 'done';
                     }
             )
+            .mix( run_annotate_VCF.out.published.flatten() )
             .collect()
-            .map { it -> return 'done' }
+            .map { it ->
+                record_pipeline_completion(this_pipeline, it);
+                return 'done';
+            }
             .set{ completion_signal }
 }
