@@ -116,7 +116,28 @@ process create_config_metapipeline_DNA {
 
     Map passthrough_params = ['passthrough_params': general_params]
 
-    json_params = JsonOutput.prettyPrint(JsonOutput.toJson(params.pipeline_params + passthrough_params + sample_data + pipeline_predecessor + pipeline_interval_params))
+    // Kept out of passthrough_params, which is handed on to every pipeline.
+    Map force_rerun_pipelines = ['force_rerun_pipelines': params.force_rerun_pipelines]
+    Map pipeline_versions = ['pipeline_versions': [
+        'convert-BAM2FASTQ': params.version_BAM2FASTQ,
+        'align-DNA': params.version_align_DNA,
+        'recalibrate-BAM': params.version_recalibrate_BAM,
+        'calculate-targeted-coverage': params.version_calculate_targeted_coverage,
+        'generate-SQC-BAM': params.version_generate_SQC_BAM,
+        'call-gSNP': params.version_call_gSNP,
+        'call-sSNV': params.version_call_sSNV,
+        'call-mtSNV': params.version_call_mtSNV,
+        'call-gSV': params.version_call_gSV,
+        'call-sSV': params.version_call_sSV,
+        'call-sCNA': params.version_call_sCNA,
+        'call-SRC': params.version_call_SRC,
+        'StableLift': params.version_StableLift,
+        'annotate-VCF': params.version_annotate_VCF,
+        'call-GeneticAncestry': params.version_call_GeneticAncestry,
+        'calculate-mtDNA-CopyNumber': params.version_calculate_mtDNA_CopyNumber
+    ]]
+
+    json_params = JsonOutput.prettyPrint(JsonOutput.toJson(params.pipeline_params + passthrough_params + sample_data + pipeline_predecessor + pipeline_interval_params + force_rerun_pipelines + pipeline_versions))
     writer = file("${task.workDir}/pipeline_specific_params.json")
     writer.write(json_params)
 }
@@ -206,6 +227,10 @@ process call_metapipeline_DNA {
         --ssnv_run_normal_only_mutect2 ${params.ssnv_run_normal_only_mutect2} \
         --ssnv_run_all_tumor_only ${params.ssnv_run_all_tumor_only} \
         --use_contamination_tables ${params.use_contamination_tables} \
+        --skip_completed_pipelines ${params.skip_completed_pipelines} \
+        --skip_completed_any_version ${params.skip_completed_any_version} \
+        --metapipeline_version ${shellQuote(workflow.manifest.version)} \
+        --metapipeline_output_root ${shellQuote(params.output_dir)} \
         -params-file ${pipeline_params_json} \
         -c ${moduleDir}/config/metapipeline_DNA_base.config
     """ + limiter_wrapper_post
