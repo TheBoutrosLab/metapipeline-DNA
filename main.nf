@@ -7,6 +7,7 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 
 include { finalize_outputs } from './module/finalize_outputs'
+include { find_completed_workflow; invalidate_workflow_completion; write_workflow_completion } from './module/workflow_completion'
 
 // Quote a value as a literal shell word, including any embedded single quotes.
 def shellQuote(value) {
@@ -315,17 +316,59 @@ workflow {
     }
 
     create_config_metapipeline_DNA(ich)
-    call_metapipeline_DNA(create_config_metapipeline_DNA.out.metapipeline_dna_input)
+
+    // A patient/sample workflow completed by an earlier run of the same set is
+    // not submitted again; the empty Map marks one that must be submitted.
+    create_config_metapipeline_DNA.out.metapipeline_dna_input
+        .map { patient, pipeline_params_json, identifier ->
+            Map completed = params.skip_completed_pipelines
+                ? find_completed_workflow(identifier, pipeline_params_json)
+                : [:]
+            [patient, pipeline_params_json, identifier, completed]
+        }
+        .branch { patient, pipeline_params_json, identifier, completed ->
+            skip: !completed.isEmpty()
+            submit: true
+        }
+        .set { workflows }
+
+    workflows.skip.subscribe { patient, pipeline_params_json, identifier, completed ->
+        log.info "${identifier}: completed by an earlier run (${completed.run_id}, metapipeline version ${completed.metapipeline_version}); not submitted."
+    }
+
+    call_metapipeline_DNA(
+        workflows.submit.map { patient, pipeline_params_json, identifier, completed ->
+            // The outputs are about to be overwritten.
+            invalidate_workflow_completion(identifier)
+            [patient, pipeline_params_json, identifier]
+        }
+    )
 
     check_process_status(call_metapipeline_DNA.out.submit_out)
 
-    // Only verified success enters the channel consumed by finalization.
+    // Record each verified success so a re-run of the set can skip it.
     check_process_status.out.manifest
+        .join(create_config_metapipeline_DNA.out.metapipeline_dna_input
+            .map { patient, pipeline_params_json, identifier -> [identifier, pipeline_params_json] })
+        .subscribe { identifier, manifest, pipeline_params_json ->
+            write_workflow_completion(identifier, pipeline_params_json, manifest)
+        }
+
+    // Only verified success enters the channel consumed by finalization. A
+    // skipped workflow sends its retained manifest, so that an interrupted
+    // finalization is picked up; outputs of another version are left alone.
+    check_process_status.out.manifest
+        .mix(workflows.skip
+            .filter { patient, pipeline_params_json, identifier, completed -> completed.from_current_version }
+            .map { patient, pipeline_params_json, identifier, completed -> [identifier, file(completed.output_manifest)] })
         .flatMap { identifier, manifest -> expand_output_manifest(identifier, manifest) }
         .set { finalization_ready }
     finalize_outputs(finalization_ready)
     check_process_status.out.status
         .map { identifier, status, report -> [identifier: identifier, status: status] }
+        .mix(workflows.skip.map { patient, pipeline_params_json, identifier, completed ->
+            [identifier: identifier, status: 'success', previously_completed: true, metapipeline_version: completed.metapipeline_version]
+        })
         .toList()
         .subscribe { results ->
             log.info "Patient/sample outcomes: ${results}"
