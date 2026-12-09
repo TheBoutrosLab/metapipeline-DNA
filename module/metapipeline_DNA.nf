@@ -17,7 +17,7 @@ include { call_GeneticAncestry } from "${moduleDir}/call_GeneticAncestry/workflo
 include { calculate_mtDNA_CopyNumber } from "${moduleDir}/calculate_mtDNA_CopyNumber/workflow"
 include { create_directory; mark_pipeline_complete; write_expected_pipeline_statuses } from "${moduleDir}/pipeline_status"
 include { write_output_manifest } from "${moduleDir}/write_output_manifest"
-include { capture_pipeline_identities } from "${moduleDir}/completion"
+include { capture_pipeline_identities; prepare_restored_pipelines } from "${moduleDir}/completion"
 
 workflow {
     // Create a status directory to track when pipelines complete
@@ -30,6 +30,10 @@ workflow {
     // Capture what each pipeline's result depends on before any pipeline runs
     // and modifies its parameters; completion records are written from this.
     capture_pipeline_identities()
+
+    // Decide which completed pipelines are restored instead of run, and discard
+    // the completion records of the pipelines that are about to run.
+    prepare_restored_pipelines()
 
     Channel.of('done').set{ bam2fastq_modification_complete }
 
