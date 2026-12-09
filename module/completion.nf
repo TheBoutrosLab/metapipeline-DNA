@@ -99,9 +99,27 @@ Map completion_versions(String pipeline) {
     return completion_with_dependencies(pipeline).collectEntries { name -> [(name): versions[name]?.toString()] }
 }
 
-/** Reduce a value to the plain types a record holds after being read back. */
+/** Copy nested maps and lists into ordinary, fully built ones. */
+def completion_eager_copy(value) {
+    if (value instanceof Map) {
+        return value.collectEntries(new LinkedHashMap()) { key, item -> [(key): completion_eager_copy(item)] }
+    }
+    if (value instanceof Collection) {
+        return value.collect(new ArrayList()) { item -> completion_eager_copy(item) }
+    }
+    return value
+}
+
+/*
+*   Reduce a value to the plain types a record holds after being read back.
+*
+*   The parser returns maps that build themselves on first use, which is not
+*   safe when several threads read them. The result is kept in params, which
+*   Nextflow reads from several threads as tasks finish, so it is copied into
+*   ordinary maps first.
+*/
 def completion_plain(value) {
-    return new JsonSlurper().parseText(JsonOutput.toJson(value))
+    return completion_eager_copy(new JsonSlurper().parseText(JsonOutput.toJson(value)))
 }
 
 /*
