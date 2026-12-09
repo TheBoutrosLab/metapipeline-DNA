@@ -1,6 +1,6 @@
 import groovy.json.JsonOutput
 include { combine_output_manifest_entries } from './output_manifest'
-include { completion_prior_manifests } from './completion'
+include { completion_prior_manifests; completion_pipeline_records } from './completion'
 
 /*
  * Persist one manifest per nested patient/sample workflow. The first copy is
@@ -39,5 +39,8 @@ process write_output_manifest {
     // Restored BAMs are not entries of this run; they are finalized through
     // the manifest of the run that generated them.
     manifest.prior_manifests = completion_prior_manifests()
+    // Lets the leading workflow check, on a re-run, that the outputs of every
+    // pipeline of this workflow are still in place.
+    manifest.pipeline_records = completion_pipeline_records()
     new File("${task.workDir}/output_manifest.json").text = JsonOutput.prettyPrint(JsonOutput.toJson(manifest)) + '\n'
 }

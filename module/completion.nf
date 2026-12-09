@@ -569,6 +569,27 @@ String complete_restored_pipeline(String pipeline) {
 }
 
 /*
+*   The completion record of every pipeline this run completes, whether run or
+*   restored, as pipeline name to record path. A pipeline passed over without
+*   valid outputs has no record to list.
+*/
+Map completion_pipeline_records() {
+    Map records = [:]
+    completion_dependencies().keySet().findAll { pipeline -> completion_pipeline_enabled(pipeline) }.each { pipeline ->
+        if (!pipeline_restored(pipeline)) {
+            records[pipeline] = completion_record_path(pipeline)
+            return
+        }
+        Boolean input_only = completion_input_only_pipelines().contains(pipeline)
+        Map found = read_record(pipeline, input_only)
+        if (found != null && !(input_only && !found.valid)) {
+            records[pipeline] = found.path
+        }
+    }
+    return records
+}
+
+/*
 *   Output manifests of the earlier runs that generated the BAMs restored in
 *   this run, each with the stage it applies to. Output finalization works
 *   through these, since the restored BAMs are not in this run's manifest.
