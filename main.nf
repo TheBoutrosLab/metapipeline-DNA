@@ -4,12 +4,32 @@
 */
 
 import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 
 include { finalize_outputs } from './module/finalize_outputs'
 
 // Quote a value as a literal shell word, including any embedded single quotes.
 def shellQuote(value) {
     return "'" + value.toString().replace("'", "'\"'\"'") + "'"
+}
+
+/*
+*   The manifests output finalization must work through for one patient/sample
+*   job: the job's own manifest, plus the manifest of each earlier run whose BAMs
+*   the job restored, restricted to the stage that was restored.
+*   @return List of [identifier, manifest, stage]; stage is null for all stages
+*/
+List expand_output_manifest(identifier, manifest) {
+    List expanded = [[identifier, manifest, null]]
+    def prior_manifests = new JsonSlurper().parse(manifest.toFile()).prior_manifests
+    (prior_manifests instanceof List ? prior_manifests : []).each { prior ->
+        if (!new File(prior.path.toString()).isFile()) {
+            log.warn "Output manifest ${prior.path} of an earlier run of ${identifier} no longer exists; its ${prior.stage} outputs will not be finalized."
+            return
+        }
+        expanded.add([identifier, file(prior.path.toString()), prior.stage.toString()])
+    }
+    return expanded
 }
 
 // Log info here
@@ -300,7 +320,9 @@ workflow {
     check_process_status(call_metapipeline_DNA.out.submit_out)
 
     // Only verified success enters the channel consumed by finalization.
-    check_process_status.out.manifest.set { finalization_ready }
+    check_process_status.out.manifest
+        .flatMap { identifier, manifest -> expand_output_manifest(identifier, manifest) }
+        .set { finalization_ready }
     finalize_outputs(finalization_ready)
     check_process_status.out.status
         .map { identifier, status, report -> [identifier: identifier, status: status] }
