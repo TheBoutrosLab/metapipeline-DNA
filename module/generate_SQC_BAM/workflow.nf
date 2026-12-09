@@ -5,7 +5,7 @@ include { create_YAML_generate_SQC_BAM } from "${moduleDir}/create_YAML_generate
 include { run_generate_SQC_BAM } from "${moduleDir}/run_generate_SQC_BAM"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_generate_sqc_bam_outputs } from "./identify_outputs"
-include { record_pipeline_completion } from '../completion'
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 /*
 * Main workflow for generating BAM SQC
@@ -18,7 +18,12 @@ workflow generate_SQC_BAM {
         modification_signal
     main:
         def this_pipeline = 'generate-SQC-BAM'
-        if (!params.generate_SQC_BAM.is_pipeline_enabled) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ completion_signal }
+        } else if (!params.generate_SQC_BAM.is_pipeline_enabled) {
             modification_signal.until{ it == 'done' }.ifEmpty('done')
                 .map{ it ->
                     mark_pipeline_complete(this_pipeline);

@@ -8,7 +8,7 @@ include {
     } from "./run_recalibrate_BAM"
 include { mark_pipeline_complete } from '../pipeline_status'
 include { identify_recalibrate_bam_outputs } from './identify_outputs'
-include { record_pipeline_completion } from '../completion'
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 /*
 * Main workflow for calling the recalibrate-BAM pipeline
@@ -62,7 +62,12 @@ workflow recalibrate_BAM {
             input_ch_with_deletion_info = Channel.empty()
         }
 
-        if (params.override_recalibrate_bam || !params.recalibrate_BAM.is_pipeline_enabled) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ recalibrate_sample_data_updated }
+        } else if (params.override_recalibrate_bam || !params.recalibrate_BAM.is_pipeline_enabled) {
             modification_signal.until{ it == 'done' }.ifEmpty('done')
                 .mix(collected_input_ch)
                 .collect()

@@ -5,7 +5,7 @@ include { create_YAML_call_gSNP } from "${moduleDir}/create_YAML_call_gSNP"
 include { run_call_gSNP } from "${moduleDir}/run_call_gSNP"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_call_gsnp_outputs } from "./identify_outputs"
-include { record_pipeline_completion } from '../completion'
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 /*
 * Main workflow for calling the call-gSNP pipeline
@@ -18,7 +18,12 @@ workflow call_gSNP {
         modification_signal
     main:
         def this_pipeline = 'call-gSNP'
-        if (!params.call_gSNP.is_pipeline_enabled) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ completion_signal }
+        } else if (!params.call_gSNP.is_pipeline_enabled) {
             modification_signal.until{ it == 'done' }.ifEmpty('done')
                 .map{ it ->
                     def tools_to_move = ['HaplotypeCaller', 'DeepVariant'];

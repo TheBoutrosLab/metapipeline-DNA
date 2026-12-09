@@ -15,7 +15,7 @@ include { call_align_DNA } from "./call_align_DNA"
 include { mark_pipeline_complete } from "../pipeline_status"
 include { identify_align_dna_outputs } from "./identify_outputs"
 include { sanitize_string } from "../../external/pipeline-Nextflow-module/modules/common/generate_standardized_filename/main.nf"
-include { record_pipeline_completion } from '../completion'
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 workflow align_DNA {
     take:
@@ -23,7 +23,12 @@ workflow align_DNA {
     main:
         def this_pipeline = 'align-DNA'
         manifest_entries = Channel.empty()
-        if (params.override_realignment) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ alignment_sample_data_updated }
+        } else if (params.override_realignment) {
             modification_signal.until{ it == 'done' }.ifEmpty('done')
                 .map{ it ->
                     params.sample_data.each { s, s_data ->
