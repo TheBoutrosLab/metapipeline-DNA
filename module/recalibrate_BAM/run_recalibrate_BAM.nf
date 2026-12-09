@@ -1,4 +1,5 @@
 include { combine_input_with_params; generate_weblog_args } from '../common.nf'
+include { pipeline_restored } from '../completion'
 /*
 * Call the recalibrate-BAM pipeline
 *
@@ -52,6 +53,9 @@ process run_recalibrate_BAM {
     ]
     String params_to_dump = combine_input_with_params(params.recalibrate_BAM.metapipeline_arg_map, new File(input_yaml.toRealPath().toString()))
     String weblog_args = generate_weblog_args()
+    // Restored align-DNA BAMs are the published copies; removing those is left
+    // to output finalization.
+    delete_input_bams = pipeline_restored('align-DNA') ? false : params.enable_input_deletion_recalibrate_bam
     """
     set -euo pipefail
 
@@ -65,7 +69,7 @@ process run_recalibrate_BAM {
         -params-file combined_recalibrate_bam_params.yaml \
         --work_dir \$WORK_DIR \
         --metapipeline_final_output_dir "${params.output_dir}/output/align-DNA-*/*/${params.primary_aligner}-*/output" \
-        --metapipeline_delete_input_bams ${params.enable_input_deletion_recalibrate_bam} \
+        --metapipeline_delete_input_bams ${delete_input_bams} \
         --output_dir \$(pwd) \
         --dataset_id ${params.project_id} \
         -profile "${params.containerization_system}" \
