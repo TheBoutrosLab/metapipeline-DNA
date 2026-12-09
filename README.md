@@ -201,6 +201,9 @@ The following parameters are available at the metapipeline level:
 | `stablelift_models` | map | yes | Paths to the StableLift models, keyed by liftover direction (`GRCh37ToGRCh38`, `GRCh38ToGRCh37`) and then by caller (`HaplotypeCaller`, `Muse2`, `Mutect2`, `SomaticSniper`, `Strelka2`, `Delly2-gSV`, `Delly2-sSV`). Only validated when StableLift is requested. Default: set in [default.config](config/default.config) |
 | `run_downstream_pipelines_serially` | boolean | no | Whether to run pipelines downstream of recalibrate-BAM sequentially. Note: if this option is used in conjunction with `downstream_pipeline_order`, any pipelines with a given ordering will be run sequentially regardless of the value of this parameter. Default: `false` |
 | `downstream_pipeline_order` | list | no | List indicating specific order in which to run pipelines downstream of recalibrate-BAM. Options: `generate-SQC-BAM`, `call-gSNP`, `call-gSV`, `call-mtSNV`, `call-sSNV`, `call-sSV`, `call-sCNA`. Default: no order |
+| `skip_completed_pipelines` | boolean | yes | Whether to skip patient/sample jobs and pipelines that an earlier run of the same set already completed. See [re-running a set](#re-running-a-set). Default: `false` |
+| `skip_completed_any_version` | boolean | yes | Whether to accept completed results from any metapipeline or pipeline version. Only used when `skip_completed_pipelines` is enabled. Default: `false` |
+| `force_rerun_pipelines` | list | no | Pipelines to run again even if they completed, along with every pipeline that depends on them. See [re-running a set](#re-running-a-set) for options. Default: `[]` |
 | `input_csv` | path | no | Absolute path to input CSV when using CSV input |
 | `status_email_address` | string | no | Email address to notify when child pipelines start and complete. Default: `` |
 | `ucla_cds` | boolean | no | Whether to apply UCLAHS-CDS cluster checks: `leading_work_dir` must be under `/hot`, and a `pipeline_work_dir` of `/scratch` resolves to the job-specific `/scratch/$SLURM_JOB_ID`. Default: `true` |
@@ -230,6 +233,36 @@ The following parameters are available at the metapipeline level:
 The defaults above come from [default.config](config/default.config) and the [schema](config/schema.yaml). The [template](config/template.config) also enables all three action flags. Set all three to `false` to disable finalization. The queue, cluster options, and both concurrency limits must still be supplied when finalization is disabled.
 
 For a new BAM, enable conversion when requesting recalibrated BAM deletion. Deletion with conversion disabled is only supported when resuming an existing validated conversion with the same deletion policy. To convert while retaining the recalibrated BAM, enable `finalization_cram_recalibrated_bams` and disable `finalization_delete_recalibrated_bams` from the start.
+
+
+### Re-running a set
+
+When the same set is submitted again with the same `output_dir` and `project_id`, enable `skip_completed_pipelines` to avoid repeating work that already succeeded. A typical use is re-running a set after one pipeline failed for a few patients.
+
+What is skipped:
+- **Patient/sample jobs.** A job that was verified as successful is not submitted again if its configuration is unchanged and the outputs of all its pipelines are still in place. It is reported as successful in the outcome summary, and its [output finalization](#output-finalization) is picked up again if it had been interrupted.
+- **Pipelines within a job.** In a job that is submitted, a pipeline that completed successfully with the same configuration, and whose outputs are still in place, is not run again. Downstream pipelines read its published outputs.
+
+A result counts as completed with the same configuration when the parameters of the pipeline and of every pipeline it depends on, the samples and the options that affect results are all unchanged. Changing an align-DNA parameter, for example, runs everything downstream of it again.
+
+BAMs removed by output finalization are regenerated only when needed. If a job has been finalized and a newly requested pipeline needs the recalibrated BAM, alignment and recalibration run again for that job and the regenerated BAM is finalized as usual, replacing the earlier CRAM. Pipelines that already completed for the job are not run again.
+
+Versions:
+- By default a completed result only counts if it came from the same metapipeline version and the same versions of the pipeline and the pipelines it depends on.
+- With `skip_completed_any_version`, results under any `metapipeline-DNA-<version>` directory of the same `output_dir` and `project_id` are accepted regardless of version. They are read from where they are and are not copied into the current version's directory.
+
+To run a pipeline again regardless, list it in `force_rerun_pipelines`. Every pipeline that depends on it runs again too. Options: `convert-BAM2FASTQ`, `align-DNA`, `calculate-targeted-coverage`, `recalibrate-BAM`, `generate-SQC-BAM`, `call-gSNP`, `call-sSNV`, `call-mtSNV`, `call-gSV`, `call-sSV`, `call-sCNA`, `call-SRC`, `StableLift`, `annotate-VCF`, `call-GeneticAncestry`, `calculate-mtDNA-CopyNumber`. No patient/sample job is skipped while this list is not empty.
+
+Completion is recorded on every run, whether or not `skip_completed_pipelines` is enabled, so the option can be turned on for a re-run of a set that was first run without it.
+
+Limitations:
+- A pipeline is skipped or run as a whole for a patient/sample job. If one tumor of several failed in a pipeline, that pipeline runs again for all of them.
+- Input files are compared by path only. If an input file was replaced at the same path, use `force_rerun_pipelines`.
+- A skipped pipeline has no process logs in the new log directory; they are in the log directory of the run that completed it.
+- Files left behind by a failed attempt are overwritten by the re-run, but leftover files that the re-run does not produce are not removed.
+- With `skip_completed_any_version`, the results of one patient can be spread over several version directories, and BAMs left in an older version's directory are not finalized by the new run.
+- If a job stopped before writing its output manifest, for example because recalibrate-BAM failed, the align-DNA BAMs it generated are reused by the re-run but are not removed by output finalization.
+- Two runs of the same set must not overlap in time.
 
 
 ### UCLAHS-CDS WGS global sample job submission parameters
@@ -492,7 +525,7 @@ Outputs will be placed under `<params.output_dir>/metapipeline-DNA-<version>/<pa
 | Path | Contents |
 | :---: | :---: |
 | `main_workflow/output/` | Outputs from each pipeline, organized by pipeline. See individual pipeline documentation for specific outputs generated per pipeline. |
-| `main_workflow/intermediate/` | Generated pipeline inputs and params, `workflow-status/` reports for each patient/sample job, `output-manifests/`, and `output-finalization-plans/` |
+| `main_workflow/intermediate/` | Generated pipeline inputs and params, `workflow-status/` reports for each patient/sample job, `output-manifests/`, `output-finalization-plans/`, and the `pipeline-completion/` and `workflow-completion/` records used when [re-running a set](#re-running-a-set) |
 | `log-metapipeline-DNA-<timestamp>/` | Nextflow logs (`nextflow-log/`) and per-process logs (`process-log/`) for the leading job and each patient/sample job |
 
 Each patient/sample job writes an `output_manifest.json` under `main_workflow/intermediate/output-manifests/<identifier>/<run>/`. It records the align-DNA and recalibrate-BAM BAMs generated by that job, along with their indexes and checksums. Once the job is verified as successful, [output finalization](#output-finalization) uses the manifest to:
