@@ -11,6 +11,8 @@ import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 
+include { mark_pipeline_complete; mark_pipeline_exit_code } from './pipeline_status'
+
 /**
 *   Pipelines whose output each pipeline reads. The key order is a valid run
 *   order: every pipeline is listed after the pipelines it depends on.
@@ -57,12 +59,21 @@ List completion_identity_options() {
     ]
 }
 
+/** Pipelines whose outputs are only inputs to other pipelines, not results. */
+List completion_input_only_pipelines() {
+    return ['convert-BAM2FASTQ']
+}
+
 /** Pipelines whose generated BAMs output finalization may delete. */
 List completion_bam_pipelines() {
     return ['align-DNA', 'recalibrate-BAM']
 }
 
 Boolean completion_pipeline_enabled(String pipeline) {
+    // call-sSV is never run for a single sample, whatever was requested.
+    if (pipeline == 'call-sSV' && params.sample_mode == 'single') {
+        return false
+    }
     def block = params[completion_param_key(pipeline)]
     return (block instanceof Map) && (block.is_pipeline_enabled as Boolean)
 }
@@ -377,7 +388,9 @@ Boolean record_outputs_in_place(Map record) {
         return removable.every { path -> published.containsKey(path) && completion_file_in_place(path, published[path]) }
     }
     if (!new File(record.origin_manifest.toString()).isFile()) {
-        return false
+        // The manifest was never written, or has been deleted. Nothing then
+        // accounts for a missing file, so every file must still be present.
+        return removable.every { path -> published.containsKey(path) && completion_file_in_place(path, published[path]) }
     }
     return finalization_state(record.origin_manifest.toString(), record.pipeline.toString()).stage_ok == true
 }
@@ -389,10 +402,12 @@ Boolean record_bams_available(Map record) {
 
 /*
 *   Find the record to use for a pipeline.
+*   @input check_outputs Boolean Whether to check that the outputs are in place
 *   @return null when there is no complete record; otherwise a Map with the
 *       `record`, its `path`, and `valid`, whether its outputs are in place
+*       (null when not checked)
 */
-Map read_record(String pipeline) {
+Map read_record(String pipeline, Boolean check_outputs = true) {
     Boolean any_version = params.skip_completed_any_version as Boolean
     Map identity = pipeline_identity(pipeline)
     Map versions = completion_versions(pipeline)
@@ -414,7 +429,7 @@ Map read_record(String pipeline) {
             || record.pipeline_versions != versions)) {
             continue
         }
-        return [record: record, path: candidate.absolutePath, valid: record_outputs_in_place(record)]
+        return [record: record, path: candidate.absolutePath, valid: check_outputs ? record_outputs_in_place(record) : null]
     }
     return null
 }
@@ -425,8 +440,11 @@ Map read_record(String pipeline) {
 *   there is no record.
 */
 void restore_pipeline_outputs(String pipeline) {
-    Map found = read_record(pipeline)
-    if (found == null) {
+    Boolean input_only = completion_input_only_pipelines().contains(pipeline)
+    Map found = read_record(pipeline, input_only)
+    // An input-only pipeline may be skipped without valid outputs; there is
+    // then nothing to restore and nothing that will read it.
+    if (found == null || (input_only && !found.valid)) {
         return
     }
     // Finalization may have removed the BAMs; leave those paths unset.
@@ -456,6 +474,8 @@ Set completion_forced_pipelines() {
 
 /*
 *   Decide which enabled pipelines are restored rather than run.
+*   A pipeline whose outputs only feed other pipelines is also in the set when
+*   it has no valid record but nothing that reads it is going to run.
 *   @return Set of pipeline names
 */
 Set plan_restored_pipelines() {
@@ -473,18 +493,104 @@ Set plan_restored_pipelines() {
             running.add(pipeline)
             return
         }
+        Boolean output_needed = dependencies.any { reader, read -> read.contains(pipeline) && running.contains(reader) }
         Map found = read_record(pipeline)
         if (found == null || !found.valid) {
-            running.add(pipeline)
+            // Outputs that only feed other pipelines are not worth regenerating
+            // when none of those pipelines is going to run.
+            if (completion_input_only_pipelines().contains(pipeline) && !output_needed) {
+                restored.add(pipeline)
+            } else {
+                running.add(pipeline)
+            }
             return
         }
         // A BAM removed by finalization is only needed if something will read it.
-        Boolean bam_needed = dependencies.any { reader, read -> read.contains(pipeline) && running.contains(reader) }
-        if (completion_bam_pipelines().contains(pipeline) && bam_needed && !record_bams_available(found.record)) {
+        if (completion_bam_pipelines().contains(pipeline) && output_needed && !record_bams_available(found.record)) {
             running.add(pipeline)
             return
         }
         restored.add(pipeline)
     }
     return restored
+}
+
+/*
+*   Make the restore plan for this run and discard the records it overrules.
+*
+*   Call this once at the start of the workflow, after
+*   capture_pipeline_identities() and before any pipeline runs.
+*
+*   Pipelines are only restored when skip_completed_pipelines is set. Records
+*   are discarded either way: the record of every pipeline that is going to run,
+*   because its outputs are about to be overwritten, and of every forced
+*   pipeline, enabled or not, because what it was derived from is being redone.
+*/
+void prepare_restored_pipelines() {
+    Set restored = (params.skip_completed_pipelines as Boolean) ? plan_restored_pipelines() : ([] as Set)
+    // Kept beside the identities; see capture_pipeline_identities().
+    if (params.pipeline_versions instanceof Map) {
+        params.pipeline_versions['completion-restored'] = restored
+    }
+
+    Set enabled = completion_dependencies().keySet().findAll { pipeline -> completion_pipeline_enabled(pipeline) }
+    if (params.skip_completed_pipelines as Boolean) {
+        System.out.println("INFO - Pipelines restored from an earlier run: ${restored.sort()}")
+        System.out.println("INFO - Pipelines to run: ${(enabled - restored).sort()}")
+        restored.each { pipeline ->
+            Boolean input_only = completion_input_only_pipelines().contains(pipeline)
+            Map found = read_record(pipeline, input_only)
+            if (input_only && (found == null || !found.valid)) {
+                System.out.println("INFO - ${pipeline} is not run: its outputs are no longer in place, and they only feed pipelines that are restored")
+                return
+            }
+            System.out.println("INFO - ${pipeline} restored from ${found.path} (run ${found.record.run_id}, metapipeline version ${found.record.metapipeline_version})")
+        }
+    }
+
+    ((enabled - restored) + completion_forced_pipelines()).each { pipeline -> invalidate_completion_record(pipeline) }
+}
+
+/** Whether a pipeline is restored in this run rather than run. */
+Boolean pipeline_restored(String pipeline) {
+    def holder = params.pipeline_versions
+    return (holder instanceof Map) && (holder['completion-restored'] ?: []).contains(pipeline)
+}
+
+/*
+*   Stand in for a restored pipeline: put its published outputs where a run
+*   would have put its working outputs, and report it as completed successfully.
+*/
+String complete_restored_pipeline(String pipeline) {
+    restore_pipeline_outputs(pipeline)
+    mark_pipeline_complete(pipeline)
+    mark_pipeline_exit_code(pipeline, 0)
+    return 'done'
+}
+
+/*
+*   Output manifests of the earlier runs that generated the BAMs restored in
+*   this run, each with the stage it applies to. Output finalization works
+*   through these, since the restored BAMs are not in this run's manifest.
+*   Only manifests in this version's output tree are listed.
+*/
+List completion_prior_manifests() {
+    List prior = []
+    completion_bam_pipelines().findAll { pipeline -> pipeline_restored(pipeline) }.each { pipeline ->
+        Map found = read_record(pipeline, false)
+        if (found == null) {
+            return
+        }
+        String manifest = found.record.origin_manifest
+        if (!manifest || !new File(manifest).isFile()) {
+            System.out.println("INFO - The run that generated the restored ${pipeline} BAMs left no output manifest, so output finalization will not process them.")
+            return
+        }
+        if (!Paths.get(manifest).normalize().startsWith(Paths.get(params.output_dir.toString()).toAbsolutePath().normalize())) {
+            System.out.println("INFO - The restored ${pipeline} BAMs are under another version's output directory, so output finalization will not process them.")
+            return
+        }
+        prior.add([path: manifest, stage: pipeline])
+    }
+    return prior
 }
