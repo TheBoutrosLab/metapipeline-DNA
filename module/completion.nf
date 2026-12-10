@@ -13,9 +13,26 @@ import java.nio.file.StandardCopyOption
 
 include { mark_pipeline_complete; mark_pipeline_exit_code } from './pipeline_status'
 
+/*
+*   The callers a pipeline with selectable modes reads, taken from the modes
+*   requested for it. Without a list of modes, every possible caller is assumed.
+*/
+List completion_selected_callers(String param_key, String mode_key, String mode_prefix, List all_callers) {
+    def block = params[param_key]
+    def modes = (block instanceof Map) ? block[mode_key] : null
+    if (!(modes instanceof Collection)) {
+        return all_callers
+    }
+    List requested = modes.collect { mode -> "call-${mode.toString().replace(mode_prefix, '')}".toString() }
+    return all_callers.findAll { caller -> requested.contains(caller) }
+}
+
 /**
 *   Pipelines whose output each pipeline reads. The key order is a valid run
 *   order: every pipeline is listed after the pipelines it depends on.
+*
+*   StableLift and annotate-VCF only read the callers selected by their modes,
+*   so that changing an unselected caller does not affect them.
 */
 Map completion_dependencies() {
     return [
@@ -31,8 +48,8 @@ Map completion_dependencies() {
         'call-sSV': ['recalibrate-BAM'],
         'call-sCNA': ['recalibrate-BAM'],
         'call-SRC': ['call-sSNV', 'call-sCNA'],
-        'StableLift': ['call-sSNV', 'call-gSV', 'call-sSV', 'call-gSNP'],
-        'annotate-VCF': ['call-gSNP', 'call-sSNV'],
+        'StableLift': completion_selected_callers('StableLift', 'lift_modes', 'StableLift', ['call-sSNV', 'call-gSV', 'call-sSV', 'call-gSNP']),
+        'annotate-VCF': completion_selected_callers('annotate_VCF', 'pipelines_to_annotate', 'annotate-', ['call-gSNP', 'call-sSNV']),
         'call-GeneticAncestry': ['call-gSNP'],
         'calculate-mtDNA-CopyNumber': ['generate-SQC-BAM']
     ]
