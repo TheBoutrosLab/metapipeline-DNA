@@ -518,17 +518,24 @@ Set plan_restored_pipelines() {
     Set forced = completion_forced_pipelines()
     Set running = [] as Set
     Set restored = [] as Set
+    Set forwarding = [] as Set
 
     // Last pipelines first, so readers are decided before what they read.
     dependencies.keySet().toList().reverse().each { pipeline ->
+        Boolean output_needed = dependencies.any { reader, read ->
+            read.contains(pipeline) && (running.contains(reader) || forwarding.contains(reader))
+        }
         if (!completion_pipeline_enabled(pipeline)) {
+            // A recalibrate-BAM that is not run hands the align-DNA BAM on to its readers.
+            if (pipeline == 'recalibrate-BAM' && output_needed) {
+                forwarding.add(pipeline)
+            }
             return
         }
         if (forced.contains(pipeline)) {
             running.add(pipeline)
             return
         }
-        Boolean output_needed = dependencies.any { reader, read -> read.contains(pipeline) && running.contains(reader) }
         Map found = read_record(pipeline)
         if (found == null || !found.valid) {
             // Outputs that only feed other pipelines are not worth regenerating
