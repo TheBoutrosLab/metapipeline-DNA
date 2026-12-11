@@ -61,6 +61,8 @@
     <ul class="current">
     <li class="toctree-l2"><a class="reference internal" href="#output-finalization">Output finalization</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#re-running-a-set">Re-running a set</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#uclahs-cds-wgs-global-sample-job-submission-parameters">UCLAHS-CDS WGS global sample job submission parameters</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#pipeline-selection">Pipeline selection</a>
@@ -124,7 +126,7 @@
     <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
       <li class="breadcrumb-item active">Configuration</li>
     <li class="wy-breadcrumbs-aside">
-          <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/794e4670425c17367764f9c60dfdac641298aa8d/README.md" class="icon icon-github"> Edit on GitHub</a>
+          <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/4f327eb1acb3e38cad519be45a12dc5aa853fcd6/README.md" class="icon icon-github"> Edit on GitHub</a>
     </li>
   </ul>
   <hr/>
@@ -292,7 +294,7 @@
 <td style="text-align: center;"><code>stablelift_models</code></td>
 <td style="text-align: center;">map</td>
 <td style="text-align: center;">yes</td>
-<td style="text-align: center;">Paths to the StableLift models, keyed by liftover direction (<code>GRCh37ToGRCh38</code>, <code>GRCh38ToGRCh37</code>) and then by caller (<code>HaplotypeCaller</code>, <code>Muse2</code>, <code>Mutect2</code>, <code>SomaticSniper</code>, <code>Strelka2</code>, <code>Delly2-gSV</code>, <code>Delly2-sSV</code>). Only validated when StableLift is requested. Default: set in <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/794e4670425c17367764f9c60dfdac641298aa8d/config/default.config">default.config</a></td>
+<td style="text-align: center;">Paths to the StableLift models, keyed by liftover direction (<code>GRCh37ToGRCh38</code>, <code>GRCh38ToGRCh37</code>) and then by caller (<code>HaplotypeCaller</code>, <code>Muse2</code>, <code>Mutect2</code>, <code>SomaticSniper</code>, <code>Strelka2</code>, <code>Delly2-gSV</code>, <code>Delly2-sSV</code>). Only validated when StableLift is requested. Default: set in <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/4f327eb1acb3e38cad519be45a12dc5aa853fcd6/config/default.config">default.config</a></td>
 </tr>
 <tr>
 <td style="text-align: center;"><code>run_downstream_pipelines_serially</code></td>
@@ -305,6 +307,24 @@
 <td style="text-align: center;">list</td>
 <td style="text-align: center;">no</td>
 <td style="text-align: center;">List indicating specific order in which to run pipelines downstream of recalibrate-BAM. Options: <code>generate-SQC-BAM</code>, <code>call-gSNP</code>, <code>call-gSV</code>, <code>call-mtSNV</code>, <code>call-sSNV</code>, <code>call-sSV</code>, <code>call-sCNA</code>. Default: no order</td>
+</tr>
+<tr>
+<td style="text-align: center;"><code>skip_completed_pipelines</code></td>
+<td style="text-align: center;">boolean</td>
+<td style="text-align: center;">yes</td>
+<td style="text-align: center;">Whether to skip patient/sample jobs and pipelines that an earlier run of the same set already completed. See <a href="./#re-running-a-set">re-running a set</a>. Default: <code>false</code></td>
+</tr>
+<tr>
+<td style="text-align: center;"><code>skip_completed_any_version</code></td>
+<td style="text-align: center;">boolean</td>
+<td style="text-align: center;">yes</td>
+<td style="text-align: center;">Whether to accept completed results from any metapipeline or pipeline version. Only used when <code>skip_completed_pipelines</code> is enabled. Default: <code>false</code></td>
+</tr>
+<tr>
+<td style="text-align: center;"><code>force_rerun_pipelines</code></td>
+<td style="text-align: center;">list</td>
+<td style="text-align: center;">no</td>
+<td style="text-align: center;">Pipelines to run again even if they completed, along with every pipeline that depends on them. See <a href="./#re-running-a-set">re-running a set</a> for options. Default: <code>[]</code></td>
 </tr>
 <tr>
 <td style="text-align: center;"><code>input_csv</code></td>
@@ -421,8 +441,35 @@
 </tr>
 </tbody>
 </table>
-<p>The defaults above come from <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/794e4670425c17367764f9c60dfdac641298aa8d/config/default.config">default.config</a> and the <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/794e4670425c17367764f9c60dfdac641298aa8d/config/schema.yaml">schema</a>. The <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/794e4670425c17367764f9c60dfdac641298aa8d/config/template.config">template</a> also enables all three action flags. Set all three to <code>false</code> to disable finalization. The queue, cluster options, and both concurrency limits must still be supplied when finalization is disabled.</p>
+<p>The defaults above come from <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/4f327eb1acb3e38cad519be45a12dc5aa853fcd6/config/default.config">default.config</a> and the <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/4f327eb1acb3e38cad519be45a12dc5aa853fcd6/config/schema.yaml">schema</a>. The <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/4f327eb1acb3e38cad519be45a12dc5aa853fcd6/config/template.config">template</a> also enables all three action flags. Set all three to <code>false</code> to disable finalization. The queue, cluster options, and both concurrency limits must still be supplied when finalization is disabled.</p>
 <p>For a new BAM, enable conversion when requesting recalibrated BAM deletion. Deletion with conversion disabled is only supported when resuming an existing validated conversion with the same deletion policy. To convert while retaining the recalibrated BAM, enable <code>finalization_cram_recalibrated_bams</code> and disable <code>finalization_delete_recalibrated_bams</code> from the start.</p>
+<h3 id="re-running-a-set">Re-running a set</h3>
+<p>When the same set is submitted again with the same <code>output_dir</code> and <code>project_id</code>, enable <code>skip_completed_pipelines</code> to avoid repeating work that already succeeded. A typical use is re-running a set after one pipeline failed for a few patients. For common cases and how to check what was skipped, see the <a href="../completion-detection-guide/">guide</a>.</p>
+<p>What is skipped:</p>
+<ul>
+<li><strong>Patient/sample jobs.</strong> A job that was verified as successful is not submitted again if its configuration is unchanged and the outputs of all its pipelines are still in place. It is reported as successful in the outcome summary, and its <a href="./#output-finalization">output finalization</a> is picked up again if it had been interrupted.</li>
+<li><strong>Pipelines within a job.</strong> In a job that is submitted, a pipeline that completed successfully with the same configuration, and whose outputs are still in place, is not run again. Downstream pipelines read its published outputs.</li>
+</ul>
+<p>A result counts as completed with the same configuration when the parameters of the pipeline and of every pipeline it depends on, the samples and the options that affect results are all unchanged. Changing an align-DNA parameter, for example, runs everything downstream of it again.</p>
+<p>BAMs removed by output finalization are regenerated only when needed. If a job has been finalized and a newly requested pipeline needs the recalibrated BAM, alignment and recalibration run again for that job and the regenerated BAM is finalized as usual, replacing the earlier CRAM. Pipelines that already completed for the job are not run again.</p>
+<p>Versions:</p>
+<ul>
+<li>By default a completed result only counts if it came from the same metapipeline version and the same versions of the pipeline and the pipelines it depends on.</li>
+<li>With <code>skip_completed_any_version</code>, results under any <code>metapipeline-DNA-&lt;version&gt;</code> directory of the same <code>output_dir</code> and <code>project_id</code> are accepted regardless of version. They are read from where they are and are not copied into the current version's directory.</li>
+</ul>
+<p>To run a pipeline again regardless, list it in <code>force_rerun_pipelines</code>. Every pipeline that depends on it runs again too. Options: <code>convert-BAM2FASTQ</code>, <code>align-DNA</code>, <code>calculate-targeted-coverage</code>, <code>recalibrate-BAM</code>, <code>generate-SQC-BAM</code>, <code>call-gSNP</code>, <code>call-sSNV</code>, <code>call-mtSNV</code>, <code>call-gSV</code>, <code>call-sSV</code>, <code>call-sCNA</code>, <code>call-SRC</code>, <code>StableLift</code>, <code>annotate-VCF</code>, <code>call-GeneticAncestry</code>, <code>calculate-mtDNA-CopyNumber</code>. No patient/sample job is skipped while this list is not empty.</p>
+<p>Completion is recorded on every run, whether or not <code>skip_completed_pipelines</code> is enabled, so the option can be turned on for a re-run of a set that was first run without it.</p>
+<p>Limitations:</p>
+<ul>
+<li>A pipeline is skipped or run as a whole for a patient/sample job. If one tumor of several failed in a pipeline, that pipeline runs again for all of them.</li>
+<li>Input files are compared by path only. If an input file was replaced at the same path, use <code>force_rerun_pipelines</code>.</li>
+<li>A skipped pipeline has no process logs in the new log directory; they are in the log directory of the run that completed it.</li>
+<li>Files left behind by a failed attempt are overwritten by the re-run, but leftover files that the re-run does not produce are not removed.</li>
+<li>With <code>skip_completed_any_version</code>, the results of one patient can be spread over several version directories, and BAMs left in an older version's directory are not finalized by the new run.</li>
+<li>With <code>skip_completed_any_version</code>, a pipeline that completed under the current version but has since lost outputs is run again, even if an older version's directory still holds a complete result for it.</li>
+<li>If a job stopped before writing its output manifest, for example because recalibrate-BAM failed, the align-DNA BAMs it generated are reused by the re-run but are not removed by output finalization.</li>
+<li>Two runs of the same set must not overlap in time.</li>
+</ul>
 <h3 id="uclahs-cds-wgs-global-sample-job-submission-parameters">UCLAHS-CDS WGS global sample job submission parameters</h3>
 <p>The following parameters are intended to control the global number and rate of WGS jobs. By default, these parameters are enabled; in the case of non-WGS samples or non-UCLAHS-CDS environment, disable <code>uclahs_cds_wgs</code> in the config file params.</p>
 <table>
@@ -501,7 +548,7 @@
 <li>When <code>use_contamination_tables</code> is enabled, the contamination tables generated by recalibrate-BAM are passed to call-sSNV. If recalibrate-BAM is skipped, the tables given with the BAM/CRAM input are used instead. Tumor-normal calling uses the tumor's matched-normal table, falling back to its sample-alone table; tumor-only calling uses the sample-alone table.</li>
 </ul>
 <h3 id="pipeline-specific-params">Pipeline-specific params</h3>
-<p>Each pipeline has a set of parameters that must be provided. The available parameters for each pipeline are documented in the links in the <a href="../pipeline-steps/#pipeline-steps">steps</a>. Additionally, the default <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/794e4670425c17367764f9c60dfdac641298aa8d/config/template.config">template.config</a> contains the default set of parameters that need to be defined for each pipeline. Any additional supported parameters can be added as needed. The following keys are used as the pipeline names in this namespace:</p>
+<p>Each pipeline has a set of parameters that must be provided. The available parameters for each pipeline are documented in the links in the <a href="../pipeline-steps/#pipeline-steps">steps</a>. Additionally, the default <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/4f327eb1acb3e38cad519be45a12dc5aa853fcd6/config/template.config">template.config</a> contains the default set of parameters that need to be defined for each pipeline. Any additional supported parameters can be added as needed. The following keys are used as the pipeline names in this namespace:</p>
 <table>
 <thead>
 <tr>

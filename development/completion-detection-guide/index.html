@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>Skipping completed work on a re-run - metapipeline-DNA</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../css/version-select.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Skipping completed work on a re-run";
+        var mkdocs_page_input_path = "completion-detection-guide.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> metapipeline-DNA
+        </a>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../overview/">Overview</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../how-to-run/">How To Run</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../flow-diagram/">Flow Diagram</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../pipeline-steps/">Pipeline Steps</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../configuration/">Configuration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../inputs/">Inputs</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../outputs/">Outputs</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../discussions/">Discussions</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../contributors/">Contributors</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../references/">References</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../license/">License</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">metapipeline-DNA</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Skipping completed work on a re-run</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/TheBoutrosLab/metapipeline-DNA/blob/4f327eb1acb3e38cad519be45a12dc5aa853fcd6/README.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="skipping-completed-work-on-a-re-run">Skipping completed work on a re-run</h1>
+<p>This guide shows how to re-run a set without repeating pipelines that already succeeded. The rules and limitations are in the README under <a href="../README.md#re-running-a-set">Re-running a set</a>.</p>
+<h2 id="setup">Setup</h2>
+<p>Submit the set again with the same <code>output_dir</code>, <code>project_id</code> and input, and add this to the config:</p>
+<pre><code class="language-Nextflow">params {
+    skip_completed_pipelines = true
+}
+</code></pre>
+<p>Nothing has to be enabled on the first run. Completion is recorded on every run, so the option can be turned on for the re-run only.</p>
+<p>Do not start a re-run while an earlier run of the same set is still going.</p>
+<h2 id="common-cases">Common cases</h2>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>What to change</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-run after some pipelines failed</td>
+<td>Nothing else</td>
+<td>Jobs that succeeded are not submitted. In the other jobs, only the pipelines that did not complete are run.</td>
+</tr>
+<tr>
+<td>Add a pipeline to a finished set</td>
+<td>Add it to <code>requested_pipelines</code></td>
+<td>Jobs are submitted and run the new pipeline. If the BAMs were removed or converted to CRAM by output finalization and the new pipeline needs them, align-DNA and recalibrate-BAM run again first.</td>
+</tr>
+<tr>
+<td>Change a pipeline's parameters</td>
+<td>Edit the parameters</td>
+<td>That pipeline and every pipeline that depends on it run again. The rest are reused.</td>
+</tr>
+<tr>
+<td>Run a pipeline again with no configuration change</td>
+<td><code>force_rerun_pipelines = ['call-sSNV']</code></td>
+<td>The listed pipelines and every pipeline that depends on them run again. All jobs are submitted.</td>
+</tr>
+<tr>
+<td>Reuse results from another metapipeline or pipeline version</td>
+<td><code>skip_completed_any_version = true</code></td>
+<td>Results under any <code>metapipeline-DNA-&lt;version&gt;</code> directory of the same <code>output_dir</code> and <code>project_id</code> are accepted. They are read from where they are.</td>
+</tr>
+</tbody>
+</table>
+<p>Clear <code>force_rerun_pipelines</code> once the forced run has succeeded. While it is set, no job is skipped.</p>
+<h2 id="checking-what-was-skipped">Checking what was skipped</h2>
+<p>The log of the leading run has one line for each job that was considered:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;id&gt;: completed by an earlier run (...); not submitted.</code></td>
+<td>The job was skipped. It is reported as <code>success</code> with <code>previously_completed:true</code> in the outcome summary.</td>
+</tr>
+<tr>
+<td><code>&lt;id&gt;: configuration differs from the completed run recorded in ...; submitting.</code></td>
+<td>A parameter, the requested pipelines or a version changed since the job completed.</td>
+</tr>
+<tr>
+<td><code>&lt;id&gt;: outputs of &lt;pipeline&gt; from the completed run are no longer in place; submitting.</code></td>
+<td>A published file of that pipeline is missing or has a different size.</td>
+</tr>
+<tr>
+<td><code>&lt;id&gt;: the completion record of &lt;pipeline&gt; is missing or was replaced since the completed run; submitting.</code></td>
+<td>The record was deleted, or the pipeline was run again by a run under another version.</td>
+</tr>
+<tr>
+<td><code>&lt;id&gt;: output manifest ... of the completed run no longer exists; submitting.</code></td>
+<td>The manifest kept under <code>intermediate/output-manifests</code> was removed.</td>
+</tr>
+<tr>
+<td><code>&lt;id&gt;: force_rerun_pipelines is set (...); submitting.</code></td>
+<td>The force list is not empty.</td>
+</tr>
+</tbody>
+</table>
+<p>A job with no line has no earlier successful run.</p>
+<p>The log of each submitted job then lists what it reuses and what it runs:</p>
+<pre><code>INFO - Pipelines restored from an earlier run: [call-gSNP, call-sSV]
+INFO - Pipelines to run: [align-DNA, call-mtSNV, recalibrate-BAM]
+INFO - call-gSNP restored from &lt;record&gt; (run &lt;run id&gt;, metapipeline version X.Y.Z)
+</code></pre>
+<h2 id="when-a-pipeline-runs-again-unexpectedly">When a pipeline runs again unexpectedly</h2>
+<p>A pipeline is reused only if all of these hold. Check them in this order:</p>
+<ol>
+<li>It is not in <code>force_rerun_pipelines</code> and does not depend on a pipeline that is.</li>
+<li>Its parameters, and those of every pipeline it depends on, are unchanged. This includes the samples and the options that affect results, such as <code>sample_mode</code>.</li>
+<li>Its version and the metapipeline version are unchanged, unless <code>skip_completed_any_version</code> is enabled.</li>
+<li>Every file it published is still present at its original size. BAMs removed by output finalization are the exception.</li>
+<li>It completed. A pipeline that failed, or whose job was killed before it finished, has no record.</li>
+</ol>
+<p>align-DNA and recalibrate-BAM also run again when their BAMs are gone and a pipeline that has to run needs them.</p>
+<h2 id="where-the-records-are">Where the records are</h2>
+<p>Both are under <code>&lt;output_dir&gt;/metapipeline-DNA-&lt;version&gt;/&lt;project_id&gt;/main_workflow/intermediate/</code>:</p>
+<ul>
+<li><code>pipeline-completion/&lt;identifier&gt;/&lt;pipeline&gt;.json</code>: one record per completed pipeline.</li>
+<li><code>workflow-completion/&lt;identifier&gt;.json</code>: one file per job that was verified successful.</li>
+</ul>
+<p>Deleting a record makes the pipeline run again on the next re-run. <code>force_rerun_pipelines</code> does the same without touching files.</p>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/TheBoutrosLab/metapipeline-DNA" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="../js/version-select.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
