@@ -37,6 +37,7 @@ The log of the leading run has one line for each job that was considered:
 | `<id>: completed by an earlier run (...); not submitted.` | The job was skipped. It is reported as `success` with `previously_completed:true` in the outcome summary. |
 | `<id>: configuration differs from the completed run recorded in ...; submitting.` | A parameter, the requested pipelines or a version changed since the job completed. |
 | `<id>: outputs of <pipeline> from the completed run are no longer in place; submitting.` | A published file of that pipeline is missing or has a different size. |
+| `<id>: the completion record of <pipeline> is missing or was replaced since the completed run; submitting.` | The record was deleted, or the pipeline was run again by a run under another version. |
 | `<id>: output manifest ... of the completed run no longer exists; submitting.` | The manifest kept under `intermediate/output-manifests` was removed. |
 | `<id>: force_rerun_pipelines is set (...); submitting.` | The force list is not empty. |
 

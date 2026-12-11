@@ -119,6 +119,10 @@ void write_workflow_completion(String identifier, params_json, manifest) {
             options: workflow_completion_options(),
             parameters: new JsonSlurper().parse(new File(params_json.toString())),
             completed_pipelines: manifest_content.pipeline_records,
+            // A record that is later rewritten in place gets another run ID.
+            completed_run_ids: manifest_content.pipeline_records.collectEntries { pipeline, record_path ->
+                [(pipeline): new JsonSlurper().parse(new File(record_path.toString())).run_id]
+            },
             // Where write_output_manifest retains the workflow's manifest.
             output_manifest: "${params.final_output_dir}/intermediate/output-manifests/${identifier}/${manifest_content.run_id}/output_manifest.json".toString()
         ]
@@ -187,14 +191,23 @@ Map find_completed_workflow(String identifier, params_json) {
             log.info "${identifier}: output manifest ${completion.output_manifest} of the completed run no longer exists; submitting."
             continue
         }
-        def missing = completion.completed_pipelines.find { pipeline, record_path ->
+        Map records = completion.completed_pipelines.collectEntries { pipeline, record_path ->
+            def record = null
             try {
-                def record = new JsonSlurper().parse(new File(record_path.toString()))
-                return !(record instanceof Map) || !record_outputs_in_place(record)
+                record = new JsonSlurper().parse(new File(record_path.toString()))
             } catch (Exception error) {
-                return true
+                // Reported below as a missing record
             }
+            [(pipeline): record]
         }
+        def replaced = records.find { pipeline, record ->
+            !(record instanceof Map) || record.run_id != completion.completed_run_ids?.get(pipeline)
+        }
+        if (replaced != null) {
+            log.info "${identifier}: the completion record of ${replaced.key} is missing or was replaced since the completed run; submitting."
+            continue
+        }
+        def missing = records.find { pipeline, record -> !record_outputs_in_place(record) }
         if (missing != null) {
             log.info "${identifier}: outputs of ${missing.key} from the completed run are no longer in place; submitting."
             continue
