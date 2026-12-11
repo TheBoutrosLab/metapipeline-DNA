@@ -150,6 +150,7 @@ void invalidate_workflow_completion(String identifier) {
 */
 Map find_completed_workflow(String identifier, params_json) {
     if (params.force_rerun_pipelines) {
+        log.info "${identifier}: force_rerun_pipelines is set (${[params.force_rerun_pipelines].flatten().join(', ')}); submitting."
         return [:]
     }
     Boolean any_version = params.skip_completed_any_version as Boolean
