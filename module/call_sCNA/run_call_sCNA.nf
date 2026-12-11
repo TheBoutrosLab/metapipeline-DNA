@@ -31,7 +31,7 @@ process run_call_sCNA {
 
     output:
         tuple val(tumor_id), path(output_directory), emit: identify_call_scna_out, optional: true
-        path "call-sCNA-*/*", optional: true
+        path "call-sCNA-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

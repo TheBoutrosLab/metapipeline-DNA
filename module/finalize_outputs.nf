@@ -63,12 +63,18 @@ workflow finalize_outputs {
     cleanup_results = Channel.empty()
     completed_entries = Channel.empty()
     if (enabled) {
-        planning_requests = verified_manifests.flatMap { identifier, manifest ->
+        // Each item is [identifier, manifest] with an optional third element
+        // naming the only stage to finalize from that manifest.
+        planning_requests = verified_manifests.flatMap { item ->
+            def identifier = item[0]
+            def manifest = item[1]
+            def only_stage = item.size() > 2 ? item[2] : null
             def requests = []
-            if (params.finalization_cram_recalibrated_bams || params.finalization_delete_recalibrated_bams) {
+            if ((params.finalization_cram_recalibrated_bams || params.finalization_delete_recalibrated_bams)
+                && (only_stage == null || only_stage == 'recalibrate-BAM')) {
                 requests.add([identifier, manifest, 'recalibrate-BAM'])
             }
-            if (params.finalization_delete_alignment_bams) {
+            if (params.finalization_delete_alignment_bams && (only_stage == null || only_stage == 'align-DNA')) {
                 requests.add([identifier, manifest, 'align-DNA'])
             }
             requests

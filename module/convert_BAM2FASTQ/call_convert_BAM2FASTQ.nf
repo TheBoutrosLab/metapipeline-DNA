@@ -33,7 +33,7 @@ process call_convert_BAM2FASTQ {
             path("convert-BAM2FASTQ-*/*/*/output/*/*.fastq.gz"),
             path(output_directory)
         )
-        path "convert-BAM2FASTQ-*/*"
+        path "convert-BAM2FASTQ-*/*", emit: published
         path ".command.*"
 
     script:

@@ -171,6 +171,38 @@ use_contamination_tables:
   required: false
   default: true
   help: 'Whether to pass available contamination tables to call-sSNV'
+skip_completed_pipelines:
+  type: 'Bool'
+  required: true
+  default: false
+  help: 'Skip patient/sample jobs and pipelines that already completed successfully with the same configuration'
+skip_completed_any_version:
+  type: 'Bool'
+  required: true
+  default: false
+  help: 'Accept successful results from any metapipeline or pipeline version when skipping completed pipelines'
+force_rerun_pipelines:
+  type: 'List'
+  required: false
+  allow_empty: true
+  choices:
+    - convert-BAM2FASTQ
+    - align-DNA
+    - recalibrate-BAM
+    - calculate-targeted-coverage
+    - generate-SQC-BAM
+    - call-gSNP
+    - call-sSNV
+    - call-mtSNV
+    - call-gSV
+    - call-sSV
+    - call-sCNA
+    - call-SRC
+    - StableLift
+    - annotate-VCF
+    - call-GeneticAncestry
+    - calculate-mtDNA-CopyNumber
+  help: 'Pipelines to re-run even if they already completed successfully; their dependents are re-run too'
 downstream_pipeline_order:
   type: 'List'
   required: false

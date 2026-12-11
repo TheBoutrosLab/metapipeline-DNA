@@ -8,6 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Add option to skip completed patient/sample jobs and pipelines when a set is re-run (`skip_completed_pipelines`)
+
 ### Changed
 
 - Call-sSNV: `v10.2.1`

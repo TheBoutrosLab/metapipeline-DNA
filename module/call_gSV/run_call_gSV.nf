@@ -31,7 +31,7 @@ process run_call_gSV {
 
     output:
         tuple val(sample_id), path(output_directory), emit: identify_call_gsv_out, optional: true
-        path "call-gSV-*/*", optional: true
+        path "call-gSV-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

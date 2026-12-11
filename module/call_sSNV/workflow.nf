@@ -5,6 +5,7 @@ include { create_YAML_call_sSNV } from "${moduleDir}/create_YAML_call_sSNV"
 include { run_call_sSNV } from "${moduleDir}/run_call_sSNV"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_call_ssnv_outputs } from './identify_outputs'
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 /*
 * Main workflow for calling the call-sSNV pipeline
@@ -17,7 +18,12 @@ workflow call_sSNV {
         modification_signal
     main:
         def this_pipeline = 'call-sSNV'
-        if (!params.call_sSNV.is_pipeline_enabled) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ completion_signal }
+        } else if (!params.call_sSNV.is_pipeline_enabled) {
             modification_signal.until{ it == 'done' }.ifEmpty('done')
                 .map{ it ->
                     if (params.call_SRC.is_pipeline_enabled) {
@@ -226,8 +232,12 @@ workflow call_sSNV {
                             return 'done';
                         }
                 )
+                .mix( run_call_sSNV.out.published.flatten() )
                 .collect()
-                .map { it -> return 'done'; }
+                .map { it ->
+                    record_pipeline_completion(this_pipeline, it);
+                    return 'done';
+                }
                 .set{ completion_signal }
         }
 

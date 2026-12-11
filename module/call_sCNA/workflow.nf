@@ -6,6 +6,7 @@ include { create_YAML_call_sCNA } from "${moduleDir}/create_YAML_call_sCNA"
 include { run_call_sCNA } from "${moduleDir}/run_call_sCNA"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_call_scna_outputs } from "./identify_outputs"
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 /*
 * Main workflow for calling the call-sCNA pipeline
@@ -18,7 +19,12 @@ workflow call_sCNA {
         modification_signal
     main:
         def this_pipeline = 'call-sCNA'
-        if (!params.call_sCNA.is_pipeline_enabled) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ completion_signal }
+        } else if (!params.call_sCNA.is_pipeline_enabled) {
             modification_signal.until{ it == 'done' }.ifEmpty('done')
                 .map{ it ->
                     if (params.call_SRC.is_pipeline_enabled) {
@@ -71,6 +77,7 @@ workflow call_sCNA {
             ich.collect().map{ 'done' }.set{ completion_signal }
 
             ich.collect().map{ 0 }.set{ exit_code_ich }
+            published_ich = Channel.empty()
 
             // Call-sCNA only supports paired mode so run only when not in single mode
             if (params.sample_mode != 'single') {
@@ -107,6 +114,7 @@ workflow call_sCNA {
                 run_call_sCNA.out.exit_code
                     .mix( exit_code_ich )
                     .set{ exit_code_ich }
+                published_ich = run_call_sCNA.out.published.flatten()
             }
 
             completion_signal
@@ -124,8 +132,12 @@ workflow call_sCNA {
                             return 'done';
                         }
                 )
+                .mix( published_ich )
                 .collect()
-                .map { it -> return 'done'; }
+                .map { it ->
+                    record_pipeline_completion(this_pipeline, it);
+                    return 'done';
+                }
                 .set{ completion_signal }
         }
 

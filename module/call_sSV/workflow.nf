@@ -6,6 +6,7 @@ include { create_YAML_call_sSV } from "${moduleDir}/create_YAML_call_sSV"
 include { run_call_sSV } from "${moduleDir}/run_call_sSV"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_call_ssv_outputs } from "./identify_outputs"
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 /*
 * Main workflow for calling the call-sSV pipeline
@@ -29,7 +30,12 @@ workflow call_sSV {
         completion_signal.collect().map{ 0 }.set{ exit_code_ich }
 
         // Call-sSV only supports paired mode so run only when not in single mode
-        if (params.sample_mode != 'single' && params.call_sSV.is_pipeline_enabled) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ completion_signal }
+        } else if (params.sample_mode != 'single' && params.call_sSV.is_pipeline_enabled) {
             // Watch for pipeline ordering
             Channel.watchPath( "${params.pipeline_status_directory}/*.ready" )
                 .until{ it -> it.name == "${this_pipeline}.ready" }
@@ -101,8 +107,12 @@ workflow call_sSV {
                             return 'done';
                         }
                 )
+                .mix( run_call_sSV.out.published.flatten() )
                 .collect()
-                .map { it -> return 'done'; }
+                .map { it ->
+                    record_pipeline_completion(this_pipeline, it);
+                    return 'done';
+                }
                 .set{ completion_signal }
         } else {
             modification_signal.until{ it == 'done' }.ifEmpty('done')

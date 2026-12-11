@@ -37,7 +37,7 @@ process run_StableLift {
         )
 
     output:
-        path "StableLift-*/*", optional: true
+        path "StableLift-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

@@ -6,6 +6,7 @@ include { create_YAML_call_gSV } from "${moduleDir}/create_YAML_call_gSV"
 include { run_call_gSV } from "${moduleDir}/run_call_gSV"
 include { mark_pipeline_complete; mark_pipeline_exit_code } from "../pipeline_status"
 include { identify_call_gsv_outputs } from "./identify_outputs"
+include { record_pipeline_completion; pipeline_restored; complete_restored_pipeline } from '../completion'
 
 /*
 * Main workflow for calling the call-gSV pipeline
@@ -18,7 +19,12 @@ workflow call_gSV {
         modification_signal
     main:
         def this_pipeline = 'call-gSV'
-        if (!params.call_gSV.is_pipeline_enabled) {
+        if (pipeline_restored(this_pipeline)) {
+            // Completed by an earlier run: use its published outputs
+            modification_signal.until{ signal -> signal == 'done' }.ifEmpty('done')
+                .map{ signal -> complete_restored_pipeline(this_pipeline) }
+                .set{ completion_signal }
+        } else if (!params.call_gSV.is_pipeline_enabled) {
             modification_signal.until{ it == 'done' }.ifEmpty('done')
                 .map{ it ->
                     def tools_to_move = ['Manta-gSV', 'Delly2-gSV'];
@@ -98,8 +104,12 @@ workflow call_gSV {
                             return 'done';
                         }
                 )
+                .mix( run_call_gSV.out.published.flatten() )
                 .collect()
-                .map { it -> return 'done'; }
+                .map { it ->
+                    record_pipeline_completion(this_pipeline, it);
+                    return 'done';
+                }
                 .set{ completion_signal }
         }
 

@@ -36,7 +36,7 @@ process run_call_gSNP {
 
     output:
         tuple val(sample_id_for_call_gsnp), val(sample_ids_for_call_gsnp), path(output_directory), emit: identify_call_gsnp_out, optional: true
-        path "call-gSNP-*/*", optional: true
+        path "call-gSNP-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code

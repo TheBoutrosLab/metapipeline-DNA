@@ -35,7 +35,7 @@ process run_call_SRC {
         )
 
     output:
-        path "call-SRC-*/*", optional: true
+        path "call-SRC-*/*", emit: published, optional: true
         path ".command.*"
         val('done'), emit: complete
         env('EXIT_CODE'), emit: exit_code
