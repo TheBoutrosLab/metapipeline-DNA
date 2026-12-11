@@ -261,6 +261,7 @@ Limitations:
 - A skipped pipeline has no process logs in the new log directory; they are in the log directory of the run that completed it.
 - Files left behind by a failed attempt are overwritten by the re-run, but leftover files that the re-run does not produce are not removed.
 - With `skip_completed_any_version`, the results of one patient can be spread over several version directories, and BAMs left in an older version's directory are not finalized by the new run.
+- With `skip_completed_any_version`, a pipeline that completed under the current version but has since lost outputs is run again, even if an older version's directory still holds a complete result for it.
 - If a job stopped before writing its output manifest, for example because recalibrate-BAM failed, the align-DNA BAMs it generated are reused by the re-run but are not removed by output finalization.
 - Two runs of the same set must not overlap in time.
 
