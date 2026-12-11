@@ -237,7 +237,7 @@ For a new BAM, enable conversion when requesting recalibrated BAM deletion. Dele
 
 ### Re-running a set
 
-When the same set is submitted again with the same `output_dir` and `project_id`, enable `skip_completed_pipelines` to avoid repeating work that already succeeded. A typical use is re-running a set after one pipeline failed for a few patients.
+When the same set is submitted again with the same `output_dir` and `project_id`, enable `skip_completed_pipelines` to avoid repeating work that already succeeded. A typical use is re-running a set after one pipeline failed for a few patients. For common cases and how to check what was skipped, see the [guide](docs/completion-detection-guide.md).
 
 What is skipped:
 - **Patient/sample jobs.** A job that was verified as successful is not submitted again if its configuration is unchanged and the outputs of all its pipelines are still in place. It is reported as successful in the outcome summary, and its [output finalization](#output-finalization) is picked up again if it had been interrupted.
