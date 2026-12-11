@@ -10,7 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- Option to skip completed patient/sample jobs and pipelines when a set is re-run (`skip_completed_pipelines`)
+- Add option to skip completed patient/sample jobs and pipelines when a set is re-run (`skip_completed_pipelines`)
 
 ### Changed
 
