@@ -13,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Align-DNA: `v12.2.0`
 - Call-sCNA: `v3.2.0`
 - Annotate-VCF: `v2.2.0`
+- Update release action to use GitHub App
 
 ## [11.5.0] - 2026-12-11
 

@@ -4,12 +4,8 @@ on:
     types: [published]
 
 permissions: read-all
+
 jobs:
   add_release_asset:
-    runs-on: ubuntu-latest
-    name: A job to add a release asset with submodules
-    steps:
-      - id: release-asset
-        uses: theboutroslab/tool-Nextflow-action/add-source-with-submodules@v1
-        with:
-          my-token: ${{ secrets.BL_SBP_REPO_READ_TOKEN_YP }}
+    uses: TheBoutrosLab/tool-Nextflow-action/.github/workflows/wf-add-source-with-submodules.yml@v1
+    secrets: inherit
