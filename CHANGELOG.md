@@ -15,6 +15,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Annotate-VCF: `v2.2.0`
 - Update release action to use GitHub App
 
+### Fixed
+
+- Fix FASTQ lookup in convert-BAM2FASTQ when one read group ID is a prefix of another in the same library
+
 ## [11.5.0] - 2026-12-11
 
 ### Added
